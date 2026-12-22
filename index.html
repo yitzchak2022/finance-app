@@ -371,6 +371,13 @@ ol.install{margin:0;padding-inline-start:22px;line-height:1.9;font-size:15px}
     </div>
 
     <div class="card">
+      <h2>הדבקת הודעת חיוב מהכרטיס 💳</h2>
+      <p class="hint">קיבלת SMS מחברת האשראי על חיוב בחנות? הדבק אותו כאן — הסכום והחנות ייכנסו לבד, לקטגוריה הנכונה.</p>
+      <textarea id="smsPaste" rows="3" style="width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:inherit" placeholder="לדוגמה: בוצע חיוב בסך 152.90 ש&quot;ח בשופרסל"></textarea>
+      <button type="button" class="act" data-action="paste-sms" style="margin-top:10px"><span><b>הוספת החיוב לאפליקציה</b></span></button>
+    </div>
+
+    <div class="card">
       <h2>להוסיף למסך הבית כמו אפליקציה</h2>
       <p class="hint">אין קובץ התקנה נפרד — מוסיפים את הדף הזה למסך הבית והוא נפתח במסך מלא, עם אייקון משלו.</p>
       <ol class="install">
@@ -1047,6 +1054,19 @@ function stmtRowsToTx(rows){
   }
   return{added:added,skipped:skipped};
 }
+
+function pasteSms(){
+  var el=document.getElementById("smsPaste"); var t=(el.value||"").trim();
+  if(!t){toast("הדבק קודם את הודעת החיוב");return;}
+  var m=t.match(/(\d[\d,]*\.?\d*)\s*(?:ש"?ח|₪|שקלים)/)||t.match(/(?:₪|ש"?ח)\s*(\d[\d,]*\.?\d*)/)||t.match(/(\d+\.\d{2})/);
+  if(!m){toast("לא מצאתי סכום בהודעה");return;}
+  var amt=parseFloat(m[1].replace(/,/g,""));
+  var shop=t.replace(/.*?(?:בוצע חיוב|חיוב|רכישה|תשלום)[^א-ת]*/,"");
+  var sm=t.match(/(?:ב|אצל|מ)\s*([א-ת][א-ת\s\-]{1,24}?)(?:\s+בתאריך|\s+ב-?\d|\.|,|$)/);
+  var desc=sm?sm[1].trim():"חיוב כרטיס";
+  state.transactions.push({id:uid(),type:"expense",amount:amt,cat:stmtCategory(desc+" "+t),desc:desc,date:todayStr(),pay:"card"});
+  el.value=""; markDirty(); renderAll(); toast("נוסף חיוב "+fmt(amt)+" · "+desc);
+}
 function stmtFinish(res){
   if(res.error){toast("הייבוא נכשל: "+res.error);return;}
   if(res.added===0){toast("לא נוספו תנועות חדשות מהקובץ");return;}
@@ -1224,6 +1244,7 @@ document.addEventListener("click",function(e){
   else if(a==="export-json"){ exportJson(); }
   else if(a==="import-json"){ document.getElementById("importFile").click(); }
   else if(a==="import-stmt"){ document.getElementById("stmtFile").click(); }
+  else if(a==="paste-sms"){ pasteSms(); }
   else if(a==="export-csv"){ exportCsv(); }
   else if(a==="copy-summary"){ copySummary(); }
   else if(a==="reset-all"){
